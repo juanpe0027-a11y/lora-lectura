@@ -598,10 +598,9 @@
   }
   function alarmasComunicacion(x) {
     if (x.conectado || !x.ultimaMs) return [];
-    // Primero es un aviso; si dura, pasa a crítica en lugar de sumar una segunda alarma
+    // En cuanto deja de llegar, pérdida de comunicación (igual para todas, sin esperar 10 min)
     const parado = Date.now() - x.ultimaMs;
-    if (parado >= PERDIDA_MS) return [{ tipo: 'comunicacion', nivel: 2, desde: x.ultimaMs, texto: 'Sin comunicación desde ' + hace(parado) }];
-    return [{ tipo: 'desconectado', nivel: 1, desde: x.ultimaMs, texto: 'No transmite desde ' + hace(parado) }];
+    return [{ tipo: 'comunicacion', nivel: 2, desde: x.ultimaMs, texto: 'Sin comunicación desde ' + hace(parado) }];
   }
   function alarmasAnomalas(d) {
     const raros = [];
