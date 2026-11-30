@@ -458,9 +458,11 @@
   // servidor, así que no importa si el reloj del móvil va mal) y la pasarela con el momento en que llegó aquí su último dato.
   // RED_VIVA_MS con margen: un bache de 3-4 s del móvil o del Wi-Fi de la pasarela no debe pintar todas como perdidas
   const RED_VIVA_MS = 8000, RED_ATRASO_MS = 2500;
-  let redVista = { hora: 0, aqui: 0 };
-  const pasarelaViva = () => !!redVista.hora && Date.now() - redVista.aqui < RED_VIVA_MS;
-  const conectado = d => !!d && !!d.hora && (d.red ? pasarelaViva() && d.atrasoRed < RED_ATRASO_MS : Date.now() - d.hora + d.edad_s * 1000 < CONECTADO_MS);
+  // Red 2 (pasarela XIAO): ciclo de 1 s o más según los nodos, así que se le da más margen
+  const RED2_ATRASO_MS = 8000;
+  const redVista = { red: { hora: 0, aqui: 0 }, red2: { hora: 0, aqui: 0 } };
+  const pasarelaViva = (r = 'red') => !!redVista[r].hora && Date.now() - redVista[r].aqui < RED_VIVA_MS;
+  const conectado = d => !!d && !!d.hora && (d.red ? pasarelaViva(d.redClave || 'red') && d.atrasoRed < (d.redClave === 'red2' ? RED2_ATRASO_MS : RED_ATRASO_MS) : Date.now() - d.hora + d.edad_s * 1000 < CONECTADO_MS);
   const fila = (t, v) => '<div class="fila"><b>' + t + '</b><span class="val">' + v + '</span></div>';
   const suave = t => '<span class="c-suave">' + t + '</span>';
   const marcaDemo = '<span class="marca-demo">DEMO</span>';
@@ -520,9 +522,12 @@
   // Red por turnos de cuatro Heltec: BATERIA 1 es la pasarela con Wi-Fi. Cada una sale en cuanto sube datos.
   const ZONA_RED = FLOTA[0].zona;   // las cuatro Heltec están en el Polígono Canet
   const flotaRed = () => [1, 2, 3, 4].filter(n => ultimo && ultimo['red:b' + n]).map(n => ({ id: 'R-0' + n, nombre: 'Batería ' + n, nodo: 'red:b' + n, red: n, conNombre: true, zona: ZONA_RED }));
+  // Red 2: pasarela XIAO por el Wi-Fi del S25 (Batería 1) y tantos nodos como se enciendan (2, 3, 4...)
+  const ZONA_RED2 = { id: 'X', nombre: 'Red 2 (XIAO)', lat: ZONA_RED.lat, lon: ZONA_RED.lon + 0.005, d: 0.0022 };
+  const flotaRed2 = () => Object.keys(ultimo || {}).filter(k => k.startsWith('red2:b')).map(k => +k.slice(6)).sort((a, b) => a - b).map(n => ({ id: 'X-' + String(n).padStart(2, '0'), nombre: 'Batería ' + n, nodo: 'red2:b' + n, red: n, red2: true, conNombre: true, zona: ZONA_RED2 }));
   // Las placas de antes (sus Heltec ahora son la red por turnos) solo salen si han subido algo en los últimos 10 min
   const reciente = c => ultimo && ultimo[c.nodo] && ultimo[c.nodo].hora && Date.now() - ultimo[c.nodo].hora < 600000;
-  const flotaReal = () => FLOTA.concat(flotaSinLora()).filter(reciente).concat(flotaRed());
+  const flotaReal = () => FLOTA.concat(flotaSinLora()).filter(reciente).concat(flotaRed(), flotaRed2());
   const AVISO_V = 3.0, CRITICO_V = 2.8, AVISO_V_ALTA = 3.6, CRITICO_V_ALTA = 3.65, DESEQ_V = 0.10, AVISO_T = 50, CRITICO_T = 60;   // valores de ejemplo para celdas LFP
   const AUX_CRITICO = 11.8, AUX_AVISO = 12.2, AUX_ALTA = 14.8, AUX_MUY_ALTA = 15.5;   // batería auxiliar de 12 V, como en la pantalla del coche
   const NOMBRES_TIPO = { volcada: 'Batería volcada', golpe: 'Golpe fuerte', movimiento: 'Batería en movimiento',  tension_baja: 'Tensión baja', tension_alta: 'Tensión excesiva', desequilibrio: 'Celda desequilibrada', temperatura: 'Temperatura elevada', desconectado: 'Dispositivo desconectado', comunicacion: 'Pérdida de comunicación', anomalo: 'Datos anómalos' };
@@ -942,17 +947,21 @@
       if (numero(d.voltios) > 0) n.tension = numero(d.voltios);
       r['nuevo:' + k] = n;
     });
-    const horaPasarela = e.red && e.red.pasarela ? numero(e.red.pasarela.hora) : 0;
+    const leerRed = (clave, ids) => {
+    const er = e[clave];
+    const horaPasarela = er && er.pasarela ? numero(er.pasarela.hora) : 0;
     // La primera vez no se sabe cuándo llegó: se usa el reloj del móvil
-    if (horaPasarela !== redVista.hora) redVista = { hora: horaPasarela, aqui: redVista.hora ? Date.now() : Math.min(Date.now(), horaPasarela) };
-    if (e.red && typeof e.red === 'object') [1, 2, 3, 4].forEach(k => {
-      const d = e.red['b' + k], n = limpiarNodo(d);
+    const rv = redVista[clave];
+    if (horaPasarela !== rv.hora) redVista[clave] = { hora: horaPasarela, aqui: rv.hora ? Date.now() : Math.min(Date.now(), horaPasarela) };
+    if (er && typeof er === 'object') ids(er).forEach(k => {
+      const d = er['b' + k], n = limpiarNodo(d);
       if (!n) return;
       n.simulado = d.simulado === true;
       n.red = true;
-      n.atrasoRed = numero(e.red.pasarela && e.red.pasarela.hora) - n.hora;
+      n.redClave = clave;
+      n.atrasoRed = numero(er.pasarela && er.pasarela.hora) - n.hora;
       n.calidad = numero(d.calidad);
-      n.pasarelaRpi = !!(e.red.pasarela && e.red.pasarela.tipo === 'raspberry');
+      n.pasarelaRpi = !!(er.pasarela && er.pasarela.tipo === 'raspberry');
       // Celdas por LoRa: valen si llegaron hace poco respecto al último dato de la batería
       const celdasLora = n.celdas && n.celdas_hora && Math.abs(n.hora - n.celdas_hora) < 15000 && !n.simulado;
       if (!celdasLora) { delete n.celdas; delete n.sondas; delete n.balanceo; }
@@ -965,9 +974,12 @@
         if (n.temp !== undefined) n.sondas = [0, 1, 2].map(i => Math.round((n.temp - 0.4 * i + ruido(s, i, 4) * 0.3) * 10) / 10);
         n.ficticia = true;
       }
-      if (e.red.pasarela && typeof e.red.pasarela === 'object') { n.wifi_red = typeof e.red.pasarela.wifi_red === 'string' ? e.red.pasarela.wifi_red.slice(0, 32) : ''; n.rssi_wifi = numero(e.red.pasarela.rssi_wifi); n.wifi_hora = numero(e.red.pasarela.hora); }
-      r['red:b' + k] = n;
+      if (er.pasarela && typeof er.pasarela === 'object') { n.wifi_red = typeof er.pasarela.wifi_red === 'string' ? er.pasarela.wifi_red.slice(0, 32) : ''; n.rssi_wifi = numero(er.pasarela.rssi_wifi); n.wifi_hora = numero(er.pasarela.hora); }
+      r[clave + ':b' + k] = n;
     });
+    };
+    leerRed('red', () => [1, 2, 3, 4]);
+    leerRed('red2', er => Object.keys(er).filter(k => /^b\d{1,2}$/.test(k)).map(k => +k.slice(1)).filter(k => k >= 1 && k <= 32));
     if (e.bateria && typeof e.bateria === 'object') r.bateria = { voltios: numero(e.bateria.voltios), rele: e.bateria.rele === true, hora: numero(e.bateria.hora), edad_s: numero(e.bateria.edad_s) };
     return r;
   }
