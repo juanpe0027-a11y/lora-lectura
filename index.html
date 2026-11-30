@@ -522,9 +522,9 @@
   // Red por turnos de cuatro Heltec: BATERIA 1 es la pasarela con Wi-Fi. Cada una sale en cuanto sube datos.
   const ZONA_RED = FLOTA[0].zona;   // las cuatro Heltec están en el Polígono Canet
   const flotaRed = () => [1, 2, 3, 4].filter(n => ultimo && ultimo['red:b' + n]).map(n => ({ id: 'R-0' + n, nombre: 'Batería ' + n, nodo: 'red:b' + n, red: n, conNombre: true, zona: ZONA_RED }));
-  // Red 2: pasarela XIAO por el Wi-Fi del S25 (Batería 1) y tantos nodos como se enciendan (2, 3, 4...)
-  const ZONA_RED2 = { id: 'X', nombre: 'Red 2 (XIAO)', lat: ZONA_RED.lat, lon: ZONA_RED.lon + 0.005, d: 0.0022 };
-  const flotaRed2 = () => Object.keys(ultimo || {}).filter(k => k.startsWith('red2:b')).map(k => +k.slice(6)).sort((a, b) => a - b).map(n => ({ id: 'X-' + String(n).padStart(2, '0'), nombre: 'Batería ' + n, nodo: 'red2:b' + n, red: n, red2: true, conNombre: true, zona: ZONA_RED2 }));
+  // Red 2: pasarela XIAO por el Wi-Fi del S25 y tantos nodos como se enciendan. Siguen la numeración de Canet:
+  // la pasarela (1 en su red) es la Batería 5, su nodo 2 la Batería 6...
+  const flotaRed2 = () => Object.keys(ultimo || {}).filter(k => k.startsWith('red2:b')).map(k => +k.slice(6)).sort((a, b) => a - b).map(n => ({ id: 'R-' + String(n + 4).padStart(2, '0'), nombre: 'Batería ' + (n + 4), nodo: 'red2:b' + n, red: n, red2: true, conNombre: true, zona: ZONA_RED }));
   // Las placas de antes (sus Heltec ahora son la red por turnos) solo salen si han subido algo en los últimos 10 min
   const reciente = c => ultimo && ultimo[c.nodo] && ultimo[c.nodo].hora && Date.now() - ultimo[c.nodo].hora < 600000;
   const flotaReal = () => FLOTA.concat(flotaSinLora()).filter(reciente).concat(flotaRed(), flotaRed2());
