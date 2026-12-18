@@ -33,7 +33,7 @@
   .logo { display:block; padding:5px 9px; border:0; border-radius:7px; background:#fff; line-height:0; cursor:pointer; }
   .logo img { height:26px; width:auto; }
   .marca-texto { display:none; }
-  .nav { position:fixed; left:0; right:0; bottom:0; z-index:1100; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding-bottom:env(safe-area-inset-bottom); background:var(--panel); border-top:1px solid var(--linea); }
+  .nav { position:fixed; left:0; right:0; bottom:0; z-index:1100; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); padding-bottom:env(safe-area-inset-bottom); background:var(--panel); border-top:1px solid var(--linea); }
   .nav button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; padding:6px 0 5px; border:0; background:none; color:var(--suave); font-size:10px; font-weight:600; cursor:pointer; }
   .nav button[aria-current="page"] { color:var(--turquesa); }
   .nav button[aria-current="page"]::before { content:""; position:absolute; top:-1px; left:22%; right:22%; height:2px; background:var(--turquesa); }
@@ -241,6 +241,19 @@
   .interruptor[aria-checked="true"] i::after { transform:translateX(20px); background:var(--sobre); }
   .interruptor small { display:block; color:var(--suave); font-size:13px; font-weight:400; }
 
+  .int-cab { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .int-cab h2 { font-size:15px; letter-spacing:0; text-transform:none; color:var(--texto); }
+  .int-texto { margin:0 0 12px; color:var(--suave); font-size:14px; }
+  .int-lista { margin:0 0 12px; padding-left:18px; color:var(--suave); font-size:14px; } .int-lista li { margin:3px 0; }
+  .int-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+  .int-kpi { padding:10px; border:1px solid var(--linea); border-radius:6px; background:var(--panel2); }
+  .int-kpi small { display:block; color:var(--suave); font-size:12px; } .int-kpi b { font-size:20px; font-variant-numeric:tabular-nums; }
+  .int-barra { display:grid; grid-template-columns:110px minmax(0,1fr) 46px; align-items:center; gap:8px; margin:5px 0; font-size:13px; }
+  .int-barra span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .int-barra i { display:block; height:10px; border-radius:0 4px 4px 0; background:var(--serie); }
+  .int-barra em { font-style:normal; text-align:right; font-variant-numeric:tabular-nums; }
+  .int-sub { margin:14px 0 6px; font-size:12.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--suave); }
+  @media (min-width:600px) { .int-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); } }
   @media (min-width:600px) {
     .kpis { grid-template-columns:repeat(4,minmax(0,1fr)); }
     .medidas { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -277,6 +290,7 @@
   <symbol id="i-graficas" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="m7.5 15 4-5 3.5 3 4.5-6.5"/></symbol>
   <symbol id="i-alarmas" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17S18 15.500 18 9Z"/><path d="M10 20.500a2.200 2.200 0 0 0 4 0"/></symbol>
   <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-integraciones" viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/></symbol>
   <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 4 2.700 20h18.600L12 4Z"/><path d="M12 10v4.500M12 17.500v.1"/></symbol>
   <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12 2.500 2.500 4.500-5"/></symbol>
@@ -413,6 +427,29 @@
     <div class="pagina"><h1>Centro de alarmas</h1><div class="segmento" role="group" aria-label="Ver" id="al-modos"></div></div>
     <div class="kpis" id="al-kpis"></div>
     <section class="panel"><div id="al-lista" aria-live="polite"></div></section>
+  </main>
+
+  <main id="v-integraciones" class="vista" hidden>
+    <div class="pagina"><h1>Integraciones</h1></div>
+    <p class="pista" style="margin:0 0 12px">Los datos salen por una puerta aparte, solo de lectura, sin posición GPS y sin acceso al relé.</p>
+    <div class="pila">
+      <section class="panel">
+        <div class="int-cab"><h2>Grafana</h2><span class="pastilla si">FUNCIONANDO</span></div>
+        <p class="int-texto">Panel en la nube conectado a las baterías. Se actualiza solo cada minuto.</p>
+        <ul class="int-lista"><li>Gráficas de 24 h: carga, potencia, tensión y temperatura</li><li>Tabla con el estado actual de cada batería</li><li>Lista de alarmas</li></ul>
+        <div class="acciones"><a class="boton principal" href="https://grandpeacock2521.grafana.net/d/baterias-lora/baterias-lora" target="_blank" rel="noopener">Abrir panel en Grafana</a></div>
+      </section>
+      <section class="panel">
+        <div class="int-cab"><h2>Power BI</h2><span class="pastilla ojo">DEMO</span></div>
+        <p class="int-texto">Ejemplo de informe con los mismos datos que leería Power BI. Todavía no está conectado a ninguna cuenta de Power BI.</p>
+        <div id="int-pbi"></div>
+      </section>
+      <section class="panel">
+        <div class="int-cab"><h2>SAP Business One</h2><span class="pastilla ojo">DEMO</span></div>
+        <p class="int-texto">Ejemplo de lo que se enviaría a SAP. No se envía nada: hacen falta los datos de acceso de vuestro SAP.</p>
+        <div id="int-sap"></div>
+      </section>
+    </div>
   </main>
 
   <main id="v-ajustes" class="vista" hidden>
@@ -1974,6 +2011,29 @@
     poner('com-paquetes', pq.length ? '<table><thead><tr><th scope="col">Fecha</th><th scope="col">Dispositivo</th><th scope="col">Ruta</th><th scope="col">RSSI</th><th scope="col">SNR</th><th scope="col">GPS</th></tr></thead><tbody>' + pq.map(p => '<tr><td>' + fechaCorta(p.t) + '</td><td>' + escapar(p.dev) + '</td><td>' + escapar(p.ruta || '—') + '</td><td class="c-lora">' + (p.rssi ? p.rssi + ' dB' : '—') + '</td><td>' + (p.snr !== null && p.snr !== undefined ? decimal(p.snr, 1) + ' dB' : '—') + '</td><td>' + (p.fix ? p.sats + ' sat.' : 'Sin fijar') + '</td></tr>').join('') + '</tbody></table>' : '<div class="vacio">Aún no ha llegado ningún paquete desde que la aplicación está abierta en este dispositivo.</div>');
   }
 
+  // Integraciones: Grafana funciona; Power BI y SAP son vistas de ejemplo con los datos de la flota
+  function pintarIntegraciones() {
+    const bs = FL.filter(x => x.real || modoDemo), num = (v, d) => v === null || v === undefined ? '—' : decimal(v, d);
+    const enLinea = bs.filter(x => x.conectado), socs = bs.filter(x => x.soc !== null && x.soc !== undefined);
+    const potencia = enLinea.reduce((a, x) => a + (x.tension && x.corriente ? x.tension * x.corriente : 0), 0);
+    const nAl = bs.reduce((a, x) => a + x.alarmas.length, 0);
+    const k = (t, v) => '<div class="int-kpi"><small>' + t + '</small><b>' + v + '</b></div>';
+    poner('int-pbi', !bs.length ? '<div class="vacio">Sin baterías que mostrar.</div>' :
+      '<div class="int-kpis">' + k('Baterías en línea', enLinea.length + ' / ' + bs.length) + k('Carga media', socs.length ? decimal(socs.reduce((a, x) => a + x.soc, 0) / socs.length, 0) + ' %' : '—') +
+      k('Potencia total', decimal(potencia / 1000, 1) + ' kW') + k('Alarmas', nAl) + '</div>' +
+      '<div class="int-sub">Carga por batería</div>' + socs.slice(0, 12).map(x => '<div class="int-barra"><span>' + escapar(x.id) + '</span><i style="width:' + Math.max(2, Math.min(100, x.soc)) + '%"></i><em>' + decimal(x.soc, 0) + ' %</em></div>').join('') +
+      '<div class="int-sub">Tabla que recibe Power BI</div><div class="tabla-marco"><table><thead><tr><th scope="col">Batería</th><th scope="col">Carga</th><th scope="col">Tensión</th><th scope="col">Corriente</th><th scope="col">Temp.</th></tr></thead><tbody>' +
+      bs.slice(0, 8).map(x => '<tr><td>' + escapar(x.id) + '</td><td>' + num(x.soc, 0) + ' %</td><td>' + num(x.tension, 2) + ' V</td><td>' + num(x.corriente, 1) + ' A</td><td>' + num(x.temp, 1) + ' ºC</td></tr>').join('') + '</tbody></table></div>');
+    const avisos = bs.flatMap(x => x.alarmas.map(a => ({ x, a }))).sort((p, q) => q.a.nivel - p.a.nivel).slice(0, 5);
+    const hoy = new Date().toLocaleDateString('es-ES');
+    poner('int-sap', '<div class="int-sub" style="margin-top:0">Llamadas de servicio que se crearían</div>' +
+      (avisos.length ? '<div class="tabla-marco"><table><thead><tr><th scope="col">Nº</th><th scope="col">Equipo</th><th scope="col">Asunto</th><th scope="col">Prioridad</th></tr></thead><tbody>' +
+        avisos.map((v, i) => '<tr><td>DEMO-' + (1001 + i) + '</td><td>' + escapar(v.x.id) + '</td><td>' + escapar(v.a.texto) + '</td><td>' + (v.a.nivel === 2 ? '<span class="pastilla no">ALTA</span>' : '<span class="pastilla ojo">MEDIA</span>') + '</td></tr>').join('') + '</tbody></table></div>'
+        : '<div class="vacio">Sin alarmas: no se crearía ninguna llamada de servicio.</div>') +
+      '<div class="int-sub">Registro diario por equipo · ' + hoy + '</div><div class="tabla-marco"><table><thead><tr><th scope="col">Equipo</th><th scope="col">Estado</th><th scope="col">Ciclos</th><th scope="col">Salud</th></tr></thead><tbody>' +
+      bs.slice(0, 8).map(x => '<tr><td>' + escapar(x.id) + '</td><td>' + (x.conectado ? '<span class="pastilla si">EN SERVICIO</span>' : '<span class="pastilla gris">SIN DATOS</span>') + '</td><td>' + num(x.ciclos, 1) + '</td><td>' + (x.soh !== null && x.soh !== undefined ? decimal(x.soh, 0) + ' %' : '—') + '</td></tr>').join('') + '</tbody></table></div>');
+  }
+
   // Gráficas
   const METRICAS = [
     { k: 'tension', titulo: 'Evolución de tensión', unidad: 'V', dec: 2, minimo: 0.1, sinDatos: 'Sin datos de tensión en este periodo. Aparecerán al conectar el BMS o el sensor.' },
@@ -2060,7 +2120,7 @@
   }
 
   // --- Navegación: el # guarda la clave, así que las pantallas se recuerdan sin tocar la dirección ---
-  const SECCIONES = [['inicio', 'Inicio'], ['mapa', 'Mapa'], ['baterias', 'Baterías'], ['comunicaciones', 'Comunicaciones', 'Comunic.'], ['graficas', 'Gráficas'], ['alarmas', 'Alarmas'], ['ajustes', 'Ajustes']];
+  const SECCIONES = [['inicio', 'Inicio'], ['mapa', 'Mapa'], ['baterias', 'Baterías'], ['comunicaciones', 'Comunicaciones', 'Comunic.'], ['graficas', 'Gráficas'], ['alarmas', 'Alarmas'], ['integraciones', 'Integraciones', 'Integr.'], ['ajustes', 'Ajustes']];
   const VISTAS = SECCIONES.map(s => s[0]).concat('ficha');
   const alturas = {};
   $('nav').innerHTML = SECCIONES.map(s => '<button type="button" data-ir="' + s[0] + '" aria-label="' + s[1] + '">' + icono(s[0]) + '<span class="largo">' + s[1] + '</span><span class="corto">' + (s[2] || s[1]) + '</span><span class="globo" hidden></span></button>').join('');
@@ -2080,6 +2140,7 @@
     else if (vista === 'comunicaciones') pintarComunicaciones();
     else if (vista === 'alarmas') pintarAlarmas();
     else if (vista === 'ajustes') pintarAjustes();
+    else if (vista === 'integraciones') pintarIntegraciones();
     else if (vista === 'graficas' && (hayNuevo || !grMontado || (Date.now() - ultimaCarga > 5000))) { hayNuevo = false; ultimaCarga = Date.now(); pintarGraficas(); }
   }
   function refrescar() { recalcular(); pintarVista(); }

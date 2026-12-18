@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070f1c">
+<title>Integraciones · Baterías LoRa</title>
+<style>
+  :root { color-scheme:dark; --fondo:#070f1c; --panel:#121e2e; --panel2:#1b2a3c; --linea:#2c3e53; --texto:#eaf0f6; --suave:#a3b3c5; --verde:#3ddc84; --naranja:#ffa62b; --rojo:#ff6468; --turquesa:#2fd6d6; --rejilla:rgba(255,255,255,.09);
+    --s1:#3d97e6; --s2:#ffa62b; --s3:#2fd6d6; --s4:#ff6fae; --s5:#b88cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:15px/1.45 "Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--linea); }
+  header img { height:26px; background:#fff; padding:4px 8px; border-radius:6px; }
+  h1 { margin:0; font-size:20px; } h2 { margin:0 0 10px; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--suave); }
+  main { max-width:1150px; margin:0 auto; padding:16px; display:grid; gap:14px; }
+  .tarjeta { background:var(--panel); border:1px solid var(--linea); border-radius:10px; padding:14px; min-width:0; }
+  .fila { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .pastilla { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:20px; font-size:12.5px; font-weight:700; }
+  .pastilla::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .demo { color:var(--naranja); background:rgba(255,166,43,.15); } .real { color:var(--verde); background:rgba(61,220,132,.14); } .mal { color:var(--rojo); background:rgba(255,100,104,.16); }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
+  th, td { padding:7px 6px; text-align:right; border-bottom:1px solid var(--linea); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; } th { color:var(--suave); font-weight:600; font-size:12.5px; }
+  .tabla { overflow-x:auto; }
+  .marca { display:inline-block; width:10px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .botones { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  button { font:inherit; color:var(--texto); background:var(--panel2); border:1px solid var(--linea); border-radius:7px; padding:6px 12px; cursor:pointer; font-size:13.5px; font-weight:600; }
+  button[aria-pressed="true"] { border-color:var(--turquesa); color:var(--turquesa); }
+  #grafica { position:relative; } svg { display:block; width:100%; height:auto; }
+  #punta { position:absolute; pointer-events:none; background:var(--panel2); border:1px solid var(--linea); border-radius:8px; padding:8px 10px; font-size:13px; font-variant-numeric:tabular-nums; display:none; white-space:nowrap; }
+  .leyenda { display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-size:13px; color:var(--suave); }
+  .url { display:flex; gap:6px; align-items:center; margin:6px 0; }
+  .url code { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:var(--fondo); border:1px solid var(--linea); border-radius:6px; padding:6px 8px; font-size:12.5px; }
+  .url span { width:92px; flex:none; color:var(--suave); font-size:13px; }
+  ol { margin:6px 0 0; padding-left:20px; } li { margin:4px 0; } .suave { color:var(--suave); font-size:13.5px; }
+  .alarma { padding:7px 10px; border-radius:7px; margin:5px 0; font-size:14px; }
+  .alarma.aviso { background:rgba(255,166,43,.12); border-left:3px solid var(--naranja); } .alarma.critico { background:rgba(255,100,104,.14); border-left:3px solid var(--rojo); }
+  #sinclave { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:12px"><img src="assets/logo.png" alt=""><h1>Integraciones</h1></div>
+  <span id="modo" class="pastilla demo">Cargando…</span>
+</header>
+<main>
+  <section class="tarjeta" id="sinclave"><h2>Falta la clave</h2><p>Abre esta página con el enlace de integraciones (el que termina en #…).</p></section>
+
+  <section class="tarjeta">
+    <h2>Historial 24 h · guardado en el servidor</h2>
+    <div class="botones" role="group" aria-label="Medida">
+      <button data-m="soc_pct" aria-pressed="true">Carga %</button>
+      <button data-m="potencia_w" aria-pressed="false">Potencia W</button>
+      <button data-m="tension_v" aria-pressed="false">Tensión V</button>
+      <button data-m="temp_c" aria-pressed="false">Temperatura °C</button>
+    </div>
+    <div id="grafica"><svg id="svg" viewBox="0 0 900 300" role="img" aria-label="Historial de las baterías"></svg><div id="punta"></div></div>
+    <div class="leyenda" id="leyenda"></div>
+  </section>
+
+  <div class="fila">
+    <section class="tarjeta"><h2>Estado actual</h2><div class="tabla"><table id="tabla"></table></div></section>
+    <section class="tarjeta"><h2>Alarmas</h2><div id="alarmas"></div></section>
+  </div>
+
+  <section class="tarjeta">
+    <h2>Direcciones de datos (solo lectura, sin GPS ni relé)</h2>
+    <div id="urls"></div>
+    <p class="suave">Todas devuelven JSON. Para recibir los cambios al momento (como un socket), pide la de estado actual con la cabecera <code>Accept: text/event-stream</code>.</p>
+  </section>
+
+  <div class="fila">
+    <section class="tarjeta"><h2>Grafana</h2><ol>
+      <li>Conexiones → Añadir → instala el complemento <b>Infinity</b>.</li>
+      <li>Nuevo panel → origen <b>Infinity</b> → Tipo <b>JSON</b>, Origen <b>URL</b>.</li>
+      <li>Pega la dirección de <b>Historial</b>.</li>
+      <li>Columnas: <code>t</code> como <b>Timestamp (epoch ms)</b> y, por ejemplo, <code>B1_soc_pct</code>, <code>B2_soc_pct</code>… como número.</li>
+      <li>Para la tabla en directo usa <b>Estado actual</b> con selector de filas <code>baterias</code>. Refresco: 1 min.</li>
+    </ol></section>
+    <section class="tarjeta"><h2>Power BI</h2><ol>
+      <li>Obtener datos → <b>Web</b> → pega la dirección de <b>Historial</b>.</li>
+      <li>En Power Query: <b>A tabla</b> → expandir columnas.</li>
+      <li>Columna <code>hora</code> → tipo <b>Fecha/hora</b>.</li>
+      <li>Repite con <b>Estado actual</b> (expande <code>baterias</code>) y <b>Alarmas</b> (expande <code>lista</code>).</li>
+      <li>En el servicio de Power BI, programa la actualización (hasta 8 veces al día; 48 con Premium).</li>
+    </ol></section>
+    <section class="tarjeta"><h2>SAP Business One</h2><ol>
+      <li>SAP no lee datos de sensores: se le <b>envían</b> por su Service Layer.</li>
+      <li>El puente puede crear, por ejemplo, una <b>llamada de servicio</b> o una nota por cada alarma, o un registro diario por batería (kWh, ciclos, salud).</li>
+      <li>Hace falta: dirección del Service Layer, base de la empresa y un usuario de SAP con permiso solo para eso.</li>
+    </ol></section>
+  </div>
+  <p class="suave" id="pie"></p>
+</main>
+<script>
+const BASE = "https://lora-juanp-default-rtdb.europe-west1.firebasedatabase.app";
+const h = location.hash.slice(1);
+if (h.length >= 24) { localStorage.setItem("clave_integracion", h); history.replaceState(null, "", location.pathname); }
+const CLAVE = localStorage.getItem("clave_integracion") || "";
+const API = `${BASE}/v/${CLAVE}/api`;
+const COLORES = { B1:"var(--s1)", B2:"var(--s2)", B3:"var(--s3)", B4:"var(--s4)", B5:"var(--s5)" };
+const NOMBRES = { soc_pct:"Carga", potencia_w:"Potencia", tension_v:"Tensión", temp_c:"Temperatura" };
+const UNID = { soc_pct:" %", potencia_w:" W", tension_v:" V", temp_c:" °C" };
+let historial = [], medida = "soc_pct";
+const fmt = (v, d = 0) => v == null ? "—" : Number(v).toLocaleString("es-ES", { minimumFractionDigits:d, maximumFractionDigits:d });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+function pintarUrls() {
+  const filas = [["Estado actual", "actual"], ["Historial", "historial"], ["Alarmas", "alarmas"]];
+  document.getElementById("urls").innerHTML = filas.map(([n, p]) =>
+    `<div class="url"><span>${n}</span><code>${esc(API)}/${p}.json</code><button data-copia="${esc(API)}/${p}.json">Copiar</button></div>`).join("");
+  document.querySelectorAll("[data-copia]").forEach(b => b.onclick = async () => {
+    await navigator.clipboard.writeText(b.dataset.copia); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar", 1500);
+  });
+}
+
+function pintarActual(a) {
+  const bs = a?.baterias || [];
+  const demo = a?.modo_demo && bs.some(b => b.demo);
+  const modo = document.getElementById("modo");
+  modo.className = "pastilla " + (demo ? "demo" : "real");
+  modo.textContent = demo ? "Modo demo · datos simulados donde no hay enlace" : "Datos reales";
+  document.getElementById("tabla").innerHTML =
+    "<tr><th>Batería</th><th>Carga</th><th>Tensión</th><th>Corriente</th><th>Potencia</th><th>Temp.</th><th>Origen</th></tr>" +
+    bs.map(b => `<tr><td><span class="marca" style="background:${COLORES[b.bateria]}"></span>${esc(b.bateria)}</td>
+      <td>${fmt(b.soc_pct)} %</td><td>${fmt(b.tension_v, 2)} V</td><td>${fmt(b.corriente_a, 1)} A</td>
+      <td>${fmt(b.potencia_w)} W</td><td>${fmt(b.temp_c, 1)} °C</td>
+      <td>${b.demo ? '<span class="pastilla demo">demo</span>' : b.en_linea ? '<span class="pastilla real">real</span>' : '<span class="pastilla mal">sin enlace</span>'}</td></tr>`).join("");
+  document.getElementById("pie").textContent = a?.hora ? "Última actualización: " + new Date(a.hora).toLocaleString("es-ES") : "";
+}
+
+function pintarAlarmas(al) {
+  const l = (al?.lista || []).filter(x => x.nivel !== "ok");
+  document.getElementById("alarmas").innerHTML = l.length
+    ? l.map(x => `<div class="alarma ${x.nivel === "critico" ? "critico" : "aviso"}">${x.nivel === "critico" ? "⛔" : "⚠️"} ${esc(x.texto)}</div>`).join("")
+    : '<p class="suave">✅ Sin alarmas.</p>';
+}
+
+function pintarGrafica() {
+  const svg = document.getElementById("svg"), W = 900, H = 300, M = { i:52, d:16, a:12, b:28 };
+  const pts = (Array.isArray(historial) ? historial : Object.values(historial || {})).filter(p => p && p.t).sort((x, y) => x.t - y.t);
+  const series = Object.keys(COLORES).map(b => ({ b, datos: pts.filter(p => p[`${b}_${medida}`] != null).map(p => [p.t, p[`${b}_${medida}`]]) })).filter(s => s.datos.length);
+  if (!pts.length || !series.length) { svg.innerHTML = `<text x="450" y="150" text-anchor="middle" fill="var(--suave)">Sin historial todavía</text>`; return; }
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  let vs = series.flatMap(s => s.datos.map(d => d[1])), lo = Math.min(...vs), hi = Math.max(...vs);
+  if (medida === "soc_pct") { lo = 0; hi = 100; } else { const m = (hi - lo) * .08 || 1; lo -= m; hi += m; }
+  const x = t => M.i + (t - t0) / (t1 - t0 || 1) * (W - M.i - M.d), y = v => H - M.b - (v - lo) / (hi - lo) * (H - M.a - M.b);
+  let g = "";
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
+    g += `<line x1="${M.i}" x2="${W - M.d}" y1="${yy}" y2="${yy}" stroke="var(--rejilla)"/><text x="${M.i - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="var(--suave)">${fmt(v, medida === "tension_v" ? 1 : 0)}</text>`; }
+  for (let i = 0; i <= 6; i++) { const t = t0 + (t1 - t0) * i / 6;
+    g += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--suave)">${new Date(t).toLocaleTimeString("es-ES", { hour:"2-digit", minute:"2-digit" })}</text>`; }
+  if (medida === "potencia_w" && lo < 0 && hi > 0) g += `<line x1="${M.i}" x2="${W - M.d}" y1="${y(0)}" y2="${y(0)}" stroke="var(--suave)" stroke-opacity=".5"/>`;
+  for (const s of series) g += `<polyline fill="none" stroke="${COLORES[s.b]}" stroke-width="2" stroke-linejoin="round" points="${s.datos.map(d => `${x(d[0]).toFixed(1)},${y(d[1]).toFixed(1)}`).join(" ")}"/>`;
+  g += `<line id="cruz" y1="${M.a}" y2="${H - M.b}" stroke="var(--suave)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  g += `<rect x="${M.i}" y="${M.a}" width="${W - M.i - M.d}" height="${H - M.a - M.b}" fill="transparent" id="zona"/>`;
+  svg.innerHTML = g;
+  document.getElementById("leyenda").innerHTML = series.map(s => `<span><span class="marca" style="background:${COLORES[s.b]}"></span>${s.b}</span>`).join("");
+  const zona = document.getElementById("zona"), cruz = document.getElementById("cruz"), punta = document.getElementById("punta");
+  zona.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const t = t0 + (px - M.i) / (W - M.i - M.d) * (t1 - t0);
+    const p = pts.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
+    cruz.setAttribute("x1", x(p.t)); cruz.setAttribute("x2", x(p.t)); cruz.setAttribute("visibility", "visible");
+    punta.innerHTML = `<b>${new Date(p.t).toLocaleString("es-ES", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" })}</b><br>` +
+      series.map(s => `<span class="marca" style="background:${COLORES[s.b]}"></span>${s.b}: ${fmt(p[`${s.b}_${medida}`], medida === "tension_v" ? 2 : 0)}${UNID[medida]}`).join("<br>");
+    punta.style.display = "block";
+    const left = x(p.t) / W * r.width; punta.style.left = (left > r.width - 170 ? left - 170 : left + 12) + "px"; punta.style.top = "10px";
+  };
+  zona.onmouseleave = () => { punta.style.display = "none"; cruz.setAttribute("visibility", "hidden"); };
+}
+
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+  medida = b.dataset.m; document.querySelectorAll("[data-m]").forEach(o => o.setAttribute("aria-pressed", o === b)); pintarGrafica();
+});
+
+async function leer(p) { const r = await fetch(`${API}/${p}.json`, { cache:"no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function cargar() {
+  try {
+    const [a, al, hi] = await Promise.all([leer("actual"), leer("alarmas"), leer("historial")]);
+    historial = hi || []; pintarActual(a); pintarAlarmas(al); pintarGrafica();
+  } catch (e) { const m = document.getElementById("modo"); m.className = "pastilla mal"; m.textContent = "Sin conexión con los datos"; }
+}
+
+if (CLAVE.length < 24) { document.getElementById("sinclave").style.display = "block"; document.getElementById("modo").textContent = "Sin clave"; }
+else {
+  pintarUrls(); cargar(); setInterval(cargar, 60000);
+  // Directo: Firebase avisa de cada cambio del estado actual
+  const es = new EventSource(`${API}/actual.json`);
+  es.addEventListener("put", () => cargar());
+}
+</script>
+</body>
+</html>
